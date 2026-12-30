@@ -91,3 +91,14 @@ test('late swings are judged harder than early ones, and none counts once the ba
   const { judged, lateBy, timing } = await import('../src/game.js'), { LEVELS } = await import('../src/levels.js');
   for (const l of Object.values(LEVELS)) { assert.equal(judged(-100, l.strict), -100 * l.strict); assert.ok(judged(100, l.strict) > 1.3 * 100 * l.strict); assert.ok(lateBy(l.strict) < 240); assert.notEqual(timing(judged(lateBy(l.strict) - 25, l.strict)), 'miss'); }
 });
+test('fancy shots: down and across goes behind the wicket, for either hand, and the card says why', async () => {
+  const { strokeFor, strikeFor, reason } = await import('../src/game.js'), of = (side, up, y, speed = 3) => strokeFor({ speed, side, up }, y);
+  assert.deepEqual([of(0.7, -0.7, 0.7), of(0.7, -0.7, 0.4), of(-0.7, -0.7, 0.7), of(-0.7, -0.7, 0.4), of(0.93, 0.36, 0.95), of(-0.2, 0.97, 0.35)], ['latecut', 'reverse', 'glance', 'scoop', 'uppercut', 'helicopter']);
+  for (const hand of [1, -1]) for (const y of [0.4, 0.7]) for (const side of [0.7, -0.7]) for (let i = 0; i < 50; i++) { const v = strikeFor(hand, { speed: 3, side, up: -0.7, y }, 0); assert.ok(v.vz > 0 && Math.sign(v.vx) === Math.sign(side), 'goes behind, on the side of the swipe'); }
+  assert.equal(reason({ speed: 2, side: -0.97, up: 0.1 }, 0.4), 'Low ball, swipe left'); assert.equal(reason({ speed: 3, side: 0.6, up: 0.8 }, 0.9), 'High ball, fast swipe up and right'); assert.equal(reason({ speed: 0.4, side: 0, up: 1 }, 0.7), 'Thigh-high ball, slow swipe');
+});
+test('each reason on the shot card means exactly one shot', async () => {
+  const { strokeFor, reason, STROKES } = await import('../src/game.js'), seen = new Map(), shots = new Set();
+  for (const speed of [0.5, 1.5, 2.8, 3.4]) for (let y = 0.28; y < 1.05; y += 0.01) for (let a = -180; a < 180; a += 0.5) { const s = { speed, side: Math.sin(a * Math.PI / 180), up: Math.cos(a * Math.PI / 180) }, why = reason(s, y), shot = strokeFor(s, y); shots.add(shot); assert.equal(seen.get(why) ?? shot, shot, why); seen.set(why, shot); }
+  assert.deepEqual([...shots].sort(), Object.keys(STROKES).sort()); // and every shot can be played
+});

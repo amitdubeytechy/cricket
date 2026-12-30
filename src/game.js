@@ -64,11 +64,24 @@ export function hang(e, span, wait, slow) {
 // Which stroke a swipe asks for.
 export const SOFT = 0.7; // only a really slow swipe defends; a relaxed one is a proper shot
 // y: how high the ball is at the bat. Low balls are played off the front foot, high ones off the back foot.
+// The words on the shot card (reason, below) use these same limits, so each reason means exactly one shot.
+const YORKER = 0.38, LOW = 0.5, HIGH = 0.75, SQUARE = 0.88, WIDE = 0.3, SLIGHT = 0.12, FAST = 2.8;
 export function strokeFor({ speed, side, up }, y = 0.7) {
-  if (speed < SOFT) return y > 0.72 ? 'block' : 'defence'; if (side > 0.88) return y < 0.5 ? 'square' : 'cut'; if (side > 0.3) return y > 0.75 ? 'punch' : 'cover';
-  if (side < -0.86) return y < 0.5 ? 'sweep' : y > 0.85 ? 'hook' : 'pull'; if (side < -0.3) return 'flick'; if (side < -0.12) return 'ondrive'; return up > 0.35 ? 'loft' : 'straight';
+  if (speed < SOFT) return y > HIGH ? 'block' : 'defence'; const across = Math.abs(side);
+  if (across > SQUARE) { if (side < 0) return y < LOW ? 'sweep' : y > HIGH ? 'hook' : 'pull'; return y < LOW ? 'square' : y > HIGH && up > 0.2 ? 'uppercut' : 'cut'; }
+  if (up < -0.35 && across > WIDE) return side > 0 ? (y < LOW ? 'reverse' : 'latecut') : y < LOW ? 'scoop' : 'glance'; // down and across: behind the wicket
+  if (up > 0 && side <= WIDE && y < YORKER && speed > FAST) return 'helicopter';
+  if (side > WIDE) return y > HIGH ? 'punch' : 'cover'; if (side < -WIDE) return 'flick'; if (side < -SLIGHT) return 'ondrive'; return up > 0 ? 'loft' : 'straight';
 }
-export const STROKES = { defence: 'Defence', straight: 'Straight drive', cover: 'Cover drive', loft: 'Lofted drive', cut: 'Square cut', pull: 'Pull shot', flick: 'Flick', ondrive: 'On drive', square: 'Square drive', punch: 'Back-foot punch', block: 'Back-foot defence', sweep: 'Sweep', hook: 'Hook shot' };
+export const STROKES = { defence: 'Defence', straight: 'Straight drive', cover: 'Cover drive', loft: 'Lofted drive', cut: 'Square cut', pull: 'Pull shot', flick: 'Flick', ondrive: 'On drive', square: 'Square drive', punch: 'Back-foot punch', block: 'Back-foot defence', sweep: 'Sweep', hook: 'Hook shot', latecut: 'Late cut', reverse: 'Reverse sweep', glance: 'Leg glance', scoop: 'Scoop', uppercut: 'Upper cut', helicopter: 'Helicopter shot' };
+// Shots that send the ball behind the wicket: how far round (degrees from straight), how high, and how much of the swing's speed is used.
+const BEHIND = { latecut: { from: 112, to: 146, lift: 3, use: 0.95 }, reverse: { from: 102, to: 128, lift: 5, use: 1 }, glance: { from: 112, to: 146, lift: 3, use: 0.95 }, scoop: { from: 142, to: 164, lift: 40, use: 0.72 }, uppercut: { from: 116, to: 138, lift: 34, use: 0.85 } };
+// Why the game chose that shot, in words: the height of the ball and the swipe as seen on the screen.
+export function reason({ speed, side, up }, y) {
+  const ball = y < YORKER ? 'Very low ball' : y < LOW ? 'Low ball' : y > HIGH ? 'High ball' : 'Thigh-high ball', across = Math.abs(side), way = side > 0 ? 'right' : 'left', tall = up > 0 ? 'up' : 'down'; if (speed < SOFT) return `${ball}, slow swipe`;
+  const swipe = across > SQUARE ? way + (up > 0.2 ? ' and slightly up' : '') : across > WIDE ? `${tall} and ${way}` : across > SLIGHT ? `${tall} and slightly ${way}` : `straight ${tall}`;
+  return `${ball}, ${speed > FAST ? 'fast swipe' : 'swipe'} ${swipe}`;
+}
 
 // swing: { speed, side, up }, err: ms late (+) or early (-). Returns the ball's velocity off the bat, or null for a miss.
 // The same swing for either batter: side is 1 for a right-hander, -1 for a left-hander, whose off side is on the left.
@@ -84,6 +97,7 @@ export function strike(swing, err, rnd = Math.random, boost = 1, low = false, le
     angle = Math.asin(clamp(swing.side, -1, 1)) / RAD * 1.05 + err * 0.16;
     speed = (13 + power * 26) * boost * (q === 'perfect' ? 1 : 0.84); lift = swing.up <= 0.15 ? 3 : low ? 5 + swing.up * 15 : 10 + swing.up * 30 * (0.6 + power * 0.4);
     if (q === 'good') lift += rnd() * (low ? 3 : 8);
+    const back = BEHIND[strokeFor(swing, swing.y)]; if (back) { angle = Math.sign(swing.side) * (back.from + (back.to - back.from) * rnd()); speed *= back.use; lift = low && back.lift > 20 ? back.lift * 0.6 : back.lift; }
   }
   const a = angle * RAD, l = lift * RAD;
   return { q, power, soft: q !== 'poor' && swing.speed < SOFT, angle, lift, vx: Math.sin(a) * Math.cos(l) * speed, vy: Math.sin(l) * speed, vz: -Math.cos(a) * Math.cos(l) * speed };

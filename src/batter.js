@@ -24,13 +24,19 @@ const S = {
   pull: { flat: true, ...pull, d: [0.82, 0, -0.57], move: { at: [-0.22, 1.16, -1.72], d: [-0.35, 0.1, -0.93] }, last: { at: [-0.6, 1.48, -1.3], d: [-0.62, 0.3, 0.72] } },
   hook: { flat: true, ...pull, hit: { ...pull.hit, lean: 4, rt: 12, rk: 24, nod: 0 }, thru: { ...pull.thru, yaw: 88, lean: -2, lt: 30, lk: 40 }, end: { ...pull.end, yaw: 122, lean: -6, lt: 40, lk: 62, rt: 0, rk: 12 }, d: [0.8, 0, -0.6], move: { at: [-0.24, 1.36, -1.66], d: [-0.4, 0.34, -0.85] }, last: { at: [-0.62, 1.66, -1.22], d: [-0.5, 0.42, 0.76] } },
   sweep: { flat: true, low: true, hit: { ...KNEEL, yaw: 40, twist: -14, lean: 34 }, thru: { ...KNEEL, yaw: 58, twist: 12, lean: 28 }, end: { ...KNEEL, yaw: 74, twist: 36, lean: 16, nod: 4 }, d: [0.78, 0, -0.62], move: { at: [-0.26, 0.76, -1.72], d: [-0.62, 0.02, -0.78] }, last: { at: [-0.52, 1.14, -1.36], d: [-0.6, 0.4, 0.68] } },
+  latecut: { flat: true, hit: { ...BACK, yaw: -10, dz: -0.02, twist: -4, lean: 30, rt: 40, rk: 46, lt: 6, lk: 16, spread: 14, nod: 22 }, thru: { ...BACK, yaw: -20, dz: 0.04, twist: 2, lean: 32, rt: 40, rk: 46, lt: 6, lk: 16, spread: 14, nod: 22 }, end: { ...BACK, yaw: -24, dz: 0.06, twist: 4, lean: 28, rt: 34, rk: 40, lt: 6, lk: 14, spread: 14, nod: 14 }, d: [0.9, 0, -0.1], move: { at: [0.12, 0.98, -1.2], d: [0.74, -0.42, 0.5] }, last: { at: [0.14, 0.98, -1.12], d: [0.5, -0.34, 0.8] } },
+  uppercut: { flat: true, hit: { ...BACK, yaw: -6, twist: -10, lean: 4, nod: -6 }, thru: { ...BACK, yaw: -6, twist: 4, lean: -8, nod: -14 }, end: { ...BACK, yaw: -4, twist: 12, lean: -14, nod: -18, lt: 14, lk: 10 }, d: [0.86, 0, -0.4], move: { at: [0.12, 1.4, -1.42], d: [0.72, 0.62, 0.05] }, last: { at: [0.04, 1.66, -1.3], d: [0.34, 0.8, 0.5] } },
+  reverse: { flat: true, low: true, hit: { ...KNEEL, yaw: 34, twist: -20, lean: 36 }, thru: { ...KNEEL, yaw: 26, twist: -34, lean: 32 }, end: { ...KNEEL, yaw: 18, twist: -44, lean: 22, nod: 4 }, d: [0.62, 0, -0.78], move: { at: [0.16, 0.78, -1.5], d: [0.96, 0.06, 0.1] }, last: { at: [0.2, 1.06, -1.3], d: [0.52, 0.5, 0.7] } },
+  glance: { hit: { ...FRONT, yaw: 38, twist: -14, lean: 32 }, thru: { ...FRONT, yaw: 48, twist: -4, lean: 30 }, end: { ...FRONT, yaw: 56, twist: 4, lean: 26, nod: 14 }, d: [-0.03, -1, 0.04], move: { at: [-0.12, 0.98, -1.6], d: [-0.6, -0.72, -0.3] }, last: { at: [-0.2, 1.02, -1.52], d: [-0.9, -0.38, 0.06] } },
+  scoop: { low: true, hit: { ...KNEEL, yaw: 58, dz: 0.06, twist: -10, lean: 40, nod: 0 }, thru: { ...KNEEL, yaw: 60, twist: 0, lean: 24, nod: -6 }, end: { ...KNEEL, yaw: 62, twist: 8, lean: 12, nod: -22 }, d: [0.2, -0.5, -0.84], move: { at: [-0.12, 0.98, -1.62], d: [-0.02, 0.5, -0.86] }, last: { at: [-0.26, 1.36, -1.4], d: [-0.3, 0.92, 0.26] } },
+  helicopter: { hit: { ...FRONT, yaw: 48, twist: -30, lean: 26, lt: 48, lk: 42, rt: -28, rk: 18 }, thru: { ...FRONT, yaw: 60, twist: 4, lean: 8, lt: 38, lk: 26, rt: -28, rk: 20, nod: 0 }, end: { yaw: 68, dz: -0.14, twist: 24, lean: -4, lt: 26, lk: 12, rt: -24, rk: 32, spread: 9, nod: -10 }, d: [0.05, -1, -0.1], move: { at: [-0.12, 1.36, -1.84], d: [-0.02, 0.5, -0.87] }, over: { at: [-0.12, 1.9, -1.42], d: [-0.7, 0.38, 0.6] }, last: { at: [-0.06, 1.72, -1.5], d: [0.82, 0.1, 0.56] } }, // the bat whirls right round over the head
   flick: { hit: { ...FRONT, yaw: 42, twist: -14 }, thru: { ...FRONT, yaw: 58, dz: -0.16, twist: 10, lean: 26, lt: 58, lk: 52, nod: 14 }, end: { ...FRONT, yaw: 76, dz: -0.16, twist: 26, lean: 15, lt: 46, lk: 38, rt: -26, rk: 20, nod: 2 }, d: [-0.04, -1, -0.06], move: { at: [-0.2, 1.0, -1.8], d: [-0.68, -0.3, -0.66] }, last: { at: [-0.44, 1.34, -1.56], d: [-0.8, 0.56, -0.2] } },
 };
 // A smooth curve through the four moments of a stroke (start, contact, just after, finish), so the bat never jerks between them. It starts and ends at rest.
 const PARTS = Object.keys({ ...READY, twist: 0, nod: 0 }), list = (o, across = 0, late = 0) => PARTS.map((k) => (o[k] ?? 0) + (k === 'dx' ? across : k === 'dz' ? late : 0));
 function curve(times, rows, t) {
-  let i = 0; while (i < 2 && t > times[i + 1]) i++; const w = times[i + 1] - times[i], u = clamp((t - times[i]) / w, 0, 1), u2 = u * u, u3 = u2 * u;
-  const slope = (n, c) => (n === 0 || n === 3 ? 0 : (rows[n + 1][c] - rows[n - 1][c]) / (times[n + 1] - times[n - 1]));
+  let i = 0; while (i < rows.length - 2 && t > times[i + 1]) i++; const w = times[i + 1] - times[i], u = clamp((t - times[i]) / w, 0, 1), u2 = u * u, u3 = u2 * u;
+  const slope = (n, c) => (n === 0 || n === rows.length - 1 ? 0 : (rows[n + 1][c] - rows[n - 1][c]) / (times[n + 1] - times[n - 1]));
   return rows[i].map((v, c) => v * (2 * u3 - 3 * u2 + 1) + slope(i, c) * w * (u3 - 2 * u2 + u) + rows[i + 1][c] * (3 * u2 - 2 * u3) + slope(i + 1, c) * w * (u3 - u2));
 }
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, dir = (a) => V(...a).normalize();
@@ -68,7 +74,7 @@ export class Batter {
       if (s.flat) { const hands = s.low ? clamp(ball.y + 0.14, 0.5, 0.72) : clamp(ball.y + 0.12, 0.82, 1.4), y = clamp((ball.y - hands) / MIDDLE, -0.86, 0.25); d.y = 0; d.normalize().multiplyScalar(Math.sqrt(1 - y * y)); d.y = y; }
       d.normalize(); const p = V(ball.x, ball.y, ball.z).addScaledVector(d, -MIDDLE); p.y = clamp(p.y, s.low ? 0.5 : 0.72, 1.4); const q = turn(vertical, d, facing(vertical));
       const key = (k, last, lq) => { const kd = dir(k.d); return { p: k.at ? V(...k.at) : p.clone().add(V(...k.p)), d: kd, q: turn(last, kd, lq) }; };
-      const m = key(s.move, d, q), e = key(s.last, m.d, m.q); this.keys = { hit: { p, q }, m, e }; this.across = clamp(p.x - 0.02, -0.2, 0.32); this.late = clamp(ball.z + 1.4, 0, 0.4); // move across to the line of the ball, and back with a late one
+      const m = key(s.move, d, q), o = s.over && key(s.over, m.d, m.q), e = key(s.last, (o ?? m).d, (o ?? m).q); this.keys = { hit: { p, q }, m, o, e }; this.across = clamp(p.x - 0.02, -0.2, 0.32); this.late = clamp(ball.z + 1.4, 0, 0.4); // move across to the line of the ball, and back with a late one
     }
     if (sure) this.sure = true; return Math.max(0, DOWN - this.t);
   }
@@ -78,10 +84,10 @@ export class Batter {
     this.lift += ((raised ? 1 : 0) - this.lift) * (1 - Math.exp(-dt * 9)); let p, q, body;
     if (!this.shot) { p = WAIT.p.clone().lerp(LIFT.p, this.lift); q = WAIT.q.clone().slerp(LIFT.q, this.lift); body = READY; }
     else {
-      this.t += dt; if (!this.sure) this.t = Math.min(this.t, Math.max(this.t0, DOWN * 0.5)); const s = S[this.shot], K = this.keys, times = [this.t0, DOWN, DOWN + THROUGH, DOWN + THROUGH + FINISH];
-      const sets = [this.from, K.hit, K.m, K.e]; let was = null; const spins = sets.map((o) => { const v = o.q.toArray(); if (was && v.reduce((n, x, i) => n + x * was[i], 0) < 0) v.forEach((x, i) => { v[i] = -x; }); return (was = v); });
+      this.t += dt; if (!this.sure) this.t = Math.min(this.t, Math.max(this.t0, DOWN * 0.5)); const s = S[this.shot], K = this.keys, times = [this.t0, DOWN, DOWN + THROUGH, ...(K.o ? [DOWN + THROUGH + FINISH * 0.45] : []), DOWN + THROUGH + FINISH];
+      const sets = [this.from, K.hit, K.m, K.o, K.e].filter(Boolean); let was = null; const spins = sets.map((o) => { const v = o.q.toArray(); if (was && v.reduce((n, x, i) => n + x * was[i], 0) < 0) v.forEach((x, i) => { v[i] = -x; }); return (was = v); });
       p = V(...curve(times, sets.map((o) => o.p.toArray()), this.t)); q = new THREE.Quaternion(...curve(times, spins, this.t)).normalize();
-      const v = curve(times, [list(this.from.body), ...[s.hit, s.thru, s.end].map((o) => list(o, this.across, this.late))], this.t); body = Object.fromEntries(PARTS.map((k, i) => [k, v[i]]));
+      const v = curve(times, [list(this.from.body), ...[s.hit, s.thru, ...(K.o ? [s.end] : []), s.end].map((o) => list(o, this.across, this.late))], this.t); body = Object.fromEntries(PARTS.map((k, i) => [k, v[i]]));
     }
     this.now = { p: p.clone(), q: q.clone(), body }; const g = this.person, yaw = body.yaw ?? 0; g.pose({ ...body, y: 0 });
     g.head.rotation.x += (body.nod ?? 0) * RAD; this.bat.userData.stickers.forEach((o) => { o.scale.x = this.side; });
