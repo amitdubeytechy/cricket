@@ -1,0 +1,6 @@
+{
+  // Cloudflare: serve the built game as plain files. There is no server code.
+  "name": "six-ball-cricket",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
