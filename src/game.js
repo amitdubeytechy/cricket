@@ -44,12 +44,31 @@ export function delivery(from, plan) {
 export const WINDOW = 150; // ms either side of perfect in which the bat can touch the ball
 export function timing(err) { const e = Math.abs(err); return e <= 40 ? 'perfect' : e <= 95 ? 'good' : e <= WINDOW ? 'poor' : 'miss'; }
 
+// After the bat the ball is nudged a few centimetres, so it plainly hits the stumps or plainly misses. What happens never changes, only how clear it is.
+export function plain(del) {
+  const s = del.at(del.stumps); let x = s.x, y = s.y;
+  if (del.hitsStumps) { x = Math.max(-0.1, Math.min(0.1, x)); y = Math.min(0.62, y); } else if (Math.abs(x) < 0.22 && y < 0.88) { if (y >= 0.75) y = 0.88; else x = x < 0 ? -0.22 : 0.22; }
+  return (t) => { const p = del.at(t), u = Math.max(0, (t - del.arrive) / (del.stumps - del.arrive)); return { x: p.x + (x - s.x) * u, y: Math.max(BALL_R, p.y + (y - s.y) * Math.min(1, u)), z: p.z }; };
+}
+// How long a late swing still counts, in ms: a little beyond a fair hit. The ball gets to the stumps exactly then, so nothing is decided after it has gone by.
+export const lateBy = (ease) => 95 * late(ease) / ease + 20;
+// Late swings are judged harder than early ones: once the ball is past the bat there is little left to hit.
+// The faster levels have little time to spare, so they are cut less.
+const late = (ease) => 0.45 + ease * 0.5;
+export const judged = (err, ease) => err * ease / (err > 0 ? late(ease) : 1);
+// Ball time gone by since it reached the bat, for real time e. It leaves the bat at its own speed (slow), then hangs a little to arrive at the stumps, span away, after the wait.
+export function hang(e, span, wait, slow) {
+  if (span / slow >= wait) return e * span / wait; const soft = 0.2 * span / slow, k = (t) => soft * (1 - Math.exp(-t / soft)), c = (span - slow * k(wait)) / (wait - k(wait)); return c * e + (slow - c) * k(e);
+}
+
 // Which stroke a swipe asks for.
 export const SOFT = 0.7; // only a really slow swipe defends; a relaxed one is a proper shot
-export function strokeFor({ speed, side, up }) {
-  if (speed < SOFT) return 'defence'; if (side > 0.88) return 'cut'; if (side > 0.3) return 'cover'; if (side < -0.86) return 'pull'; if (side < -0.3) return 'flick'; return up > 0.35 ? 'loft' : 'straight';
+// y: how high the ball is at the bat. Low balls are played off the front foot, high ones off the back foot.
+export function strokeFor({ speed, side, up }, y = 0.7) {
+  if (speed < SOFT) return y > 0.72 ? 'block' : 'defence'; if (side > 0.88) return y < 0.5 ? 'square' : 'cut'; if (side > 0.3) return y > 0.75 ? 'punch' : 'cover';
+  if (side < -0.86) return y < 0.5 ? 'sweep' : y > 0.85 ? 'hook' : 'pull'; if (side < -0.3) return 'flick'; if (side < -0.12) return 'ondrive'; return up > 0.35 ? 'loft' : 'straight';
 }
-export const STROKES = { defence: 'Defence', straight: 'Straight drive', cover: 'Cover drive', loft: 'Lofted drive', cut: 'Square cut', pull: 'Pull shot', flick: 'Flick' };
+export const STROKES = { defence: 'Defence', straight: 'Straight drive', cover: 'Cover drive', loft: 'Lofted drive', cut: 'Square cut', pull: 'Pull shot', flick: 'Flick', ondrive: 'On drive', square: 'Square drive', punch: 'Back-foot punch', block: 'Back-foot defence', sweep: 'Sweep', hook: 'Hook shot' };
 
 // swing: { speed, side, up }, err: ms late (+) or early (-). Returns the ball's velocity off the bat, or null for a miss.
 // The same swing for either batter: side is 1 for a right-hander, -1 for a left-hander, whose off side is on the left.

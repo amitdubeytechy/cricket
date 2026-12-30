@@ -4,19 +4,35 @@ import * as THREE from 'three';
 import { Person, mix } from './people.js';
 import { buildBat } from './ground.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, UPPER = 0.29, FORE = 0.27, MIDDLE = 0.44;
-const DOWN = 0.14, THROUGH = 0.12, FINISH = 0.32; // seconds: downswing, just after contact, follow-through
-// yaw: how far the body turns from side-on towards the bowler. dx, dz: how far the hips move across and back (+) or forward (-).
+const DOWN = 0.14, THROUGH = 0.13, FINISH = 0.46; // seconds: downswing, just after contact, follow-through
+// yaw: how far the body turns from side-on towards the bowler. dx, dz: how far the hips move across and back (+) or forward (-). nod: chin down over the ball.
 const READY = { yaw: 0, dx: 0, dz: 0, lean: 30, rt: 28, lt: 28, rk: 44, lk: 44, spread: 13 };
-const FRONT = { lean: 30, lt: 58, lk: 62, rt: -24, rk: 22, spread: 7 }; // a stride on to the front foot
+const FRONT = { lean: 34, lt: 66, lk: 60, rt: -36, rk: 16, spread: 6, dz: -0.14, nod: 22 }; // a long stride, front knee bent over the toe, back leg stretched out
+const BACK = { lean: 16, rt: 14, rk: 24, lt: 6, lk: 14, spread: 8, dz: -0.02, nod: 16 }; // back and across, standing tall
+const KNEEL = { lt: 82, lk: 80, rt: -10, rk: 82, spread: 12, lean: 24, nod: 14, dz: -0.04 };
+const pull = { hit: { yaw: 52, dx: -0.1, dz: 0.12, twist: -8, lean: 14, rt: 30, rk: 42, lt: 20, lk: 14, spread: 19, nod: 10 }, thru: { yaw: 80, dx: -0.1, dz: 0.1, twist: 20, lean: 9, rt: 16, rk: 36, lt: 16, lk: 10, spread: 20 }, end: { yaw: 108, dx: -0.1, dz: 0.06, twist: 40, lean: 3, rt: 0, rk: 40, lt: 14, lk: 6, spread: 17 } };
 const S = {
-  defence: { hit: { ...FRONT, yaw: 38, dz: -0.1, twist: -14, lean: 36 }, thru: { ...FRONT, yaw: 38, dz: -0.1, twist: -14, lean: 36 }, end: { ...FRONT, yaw: 38, dz: -0.1, twist: -12, lean: 35 }, d: [0.04, -1, 0.3], move: { p: [0, 0.01, -0.03], d: [0.04, -1, 0.34] }, last: { p: [0, 0, -0.03], d: [0.04, -1, 0.34] } },
-  straight: { hit: { ...FRONT, yaw: 48, dz: -0.12, twist: -26 }, thru: { ...FRONT, yaw: 54, dz: -0.2, twist: 2, lean: 26 }, end: { ...FRONT, yaw: 60, dz: -0.24, twist: 16, lean: 14, lt: 44, lk: 44 }, d: [0.05, -1, -0.02], move: { at: [-0.12, 1.2, -1.85], d: [0.02, -0.12, -1] }, last: { at: [-0.22, 1.62, -1.72], d: [-0.12, 0.96, -0.22] } },
-  cover: { hit: { ...FRONT, yaw: 22, dx: 0.1, dz: -0.1, twist: -20, lean: 34 }, thru: { ...FRONT, yaw: 30, dx: 0.12, dz: -0.14, twist: 8, lean: 28 }, end: { ...FRONT, yaw: 38, dx: 0.12, dz: -0.16, twist: 30, lean: 14, lt: 46, lk: 46 }, d: [0.22, -1, -0.02], move: { at: [0.16, 1.18, -1.72], d: [0.74, -0.1, -0.66] }, last: { at: [-0.06, 1.62, -1.62], d: [-0.42, 0.84, 0.34] } },
-  loft: { hit: { ...FRONT, yaw: 50, dz: -0.08, twist: -30, lean: 20 }, thru: { ...FRONT, yaw: 62, dz: -0.12, twist: 6, lean: 6 }, end: { yaw: 72, dz: -0.14, twist: 38, lean: -9, lt: 22, lk: 12, rt: -20, rk: 34, spread: 8 }, d: [0.05, -1, -0.12], move: { at: [-0.16, 1.4, -1.8], d: [-0.05, 0.45, -0.9] }, last: { at: [-0.46, 1.68, -1.35], d: [-0.6, 0.1, 0.8] } },
-  cut: { flat: true, lift: { p: [-0.16, 1.34, -0.92], d: [0.2, 0.74, 0.64] }, hit: { yaw: -12, dx: -0.06, dz: 0.12, twist: -6, lean: 26, rt: 34, rk: 46, lt: 12, lk: 22, spread: 17 }, thru: { yaw: 0, dx: -0.06, dz: 0.12, twist: 18, lean: 24, rt: 32, rk: 42, lt: 10, lk: 18, spread: 18 }, end: { yaw: 10, dx: -0.04, dz: 0.08, twist: 40, lean: 16, rt: 26, rk: 34, lt: 8, lk: 12, spread: 18 }, d: [0.93, 0, -0.36], move: { at: [0.02, 1.1, -1.6], d: [0.3, 0.05, -0.95] }, last: { at: [-0.22, 1.42, -1.5], d: [-0.72, 0.45, -0.5] } },
-  pull: { flat: true, lift: { p: [-0.14, 1.34, -0.9], d: [0.34, 0.7, 0.62] }, hit: { yaw: 52, dx: -0.1, dz: 0.1, twist: -4, lean: 14, rt: 26, rk: 36, lt: 16, lk: 14, spread: 19 }, thru: { yaw: 78, dx: -0.1, dz: 0.08, twist: 20, lean: 10, rt: 14, rk: 34, lt: 14, lk: 10, spread: 20 }, end: { yaw: 104, dx: -0.1, dz: 0.06, twist: 40, lean: 4, rt: 2, rk: 38, lt: 14, lk: 8, spread: 18 }, d: [0.82, 0, -0.57], move: { at: [-0.22, 1.16, -1.72], d: [-0.35, 0.12, -0.93] }, last: { at: [-0.62, 1.46, -1.3], d: [-0.62, 0.35, 0.7] } },
-  flick: { hit: { ...FRONT, yaw: 44, dz: -0.1, twist: -12, lean: 30 }, thru: { ...FRONT, yaw: 60, dz: -0.12, twist: 10, lean: 24, lt: 50, lk: 54 }, end: { yaw: 78, dz: -0.12, twist: 24, lean: 14, lt: 34, lk: 34, rt: -14, rk: 34, spread: 9 }, d: [-0.04, -1, -0.06], move: { at: [-0.2, 0.98, -1.78], d: [-0.66, -0.36, -0.66] }, last: { at: [-0.44, 1.24, -1.55], d: [-0.86, 0.42, -0.28] } },
+  defence: { hit: { ...FRONT, yaw: 38, twist: -14, lean: 40 }, thru: { ...FRONT, yaw: 38, twist: -14, lean: 40 }, end: { ...FRONT, yaw: 38, twist: -12, lean: 38 }, d: [0.04, -1, 0.3], move: { p: [0, 0.01, -0.03], d: [0.04, -1, 0.34] }, last: { p: [0, 0, -0.03], d: [0.04, -1, 0.34] } },
+  block: { hit: { ...BACK, yaw: 26, twist: -14 }, thru: { ...BACK, yaw: 26, twist: -14 }, end: { ...BACK, yaw: 28, twist: -12 }, d: [0.05, -1, 0.2], move: { p: [0, 0.02, -0.02], d: [0.05, -1, 0.26] }, last: { p: [0, 0.01, -0.01], d: [0.05, -1, 0.28] } },
+  straight: { hit: { ...FRONT, yaw: 46, twist: -26 }, thru: { ...FRONT, yaw: 52, dz: -0.2, twist: 0, lean: 30, nod: 18 }, end: { ...FRONT, yaw: 58, dz: -0.24, twist: 14, lean: 18, lt: 60, lk: 54, nod: 0 }, d: [0.05, -1, -0.02], move: { at: [-0.1, 1.16, -1.92], d: [0.02, -0.16, -1] }, last: { at: [-0.18, 1.6, -1.8], d: [-0.1, 0.97, -0.12] } },
+  ondrive: { hit: { ...FRONT, yaw: 54, dx: -0.06, twist: -26 }, thru: { ...FRONT, yaw: 64, dx: -0.06, dz: -0.18, twist: 2, lean: 28, nod: 16 }, end: { ...FRONT, yaw: 74, dx: -0.06, dz: -0.22, twist: 18, lean: 16, lt: 58, lk: 52, nod: 0 }, d: [0.02, -1, -0.04], move: { at: [-0.24, 1.14, -1.86], d: [-0.3, -0.14, -0.94] }, last: { at: [-0.34, 1.58, -1.7], d: [-0.36, 0.92, -0.06] } },
+  cover: { hit: { ...FRONT, yaw: 20, dx: 0.12, twist: -20, lean: 38 }, thru: { ...FRONT, yaw: 28, dx: 0.14, dz: -0.18, twist: 6, lean: 32, nod: 18 }, end: { ...FRONT, yaw: 36, dx: 0.14, dz: -0.2, twist: 30, lean: 18, lt: 62, lk: 56, nod: 0 }, d: [0.22, -1, -0.02], move: { at: [0.2, 1.14, -1.8], d: [0.7, -0.16, -0.7] }, last: { at: [-0.02, 1.6, -1.72], d: [-0.36, 0.9, 0.22] } },
+  square: { hit: { ...KNEEL, yaw: 2, dx: 0.1, twist: -16, lean: 34 }, thru: { ...KNEEL, yaw: 8, dx: 0.12, twist: 10, lean: 28 }, end: { ...KNEEL, yaw: 16, dx: 0.12, twist: 34, lean: 16, nod: 0 }, low: true, d: [0.42, -1, -0.02], move: { at: [0.22, 0.86, -1.62], d: [0.95, 0.02, -0.3] }, last: { at: [0, 1.3, -1.62], d: [-0.1, 0.94, -0.3] } },
+  loft: { hit: { ...FRONT, yaw: 50, dz: -0.1, twist: -32, lean: 22, lt: 50, lk: 44, rt: -30, rk: 18 }, thru: { ...FRONT, yaw: 62, dz: -0.14, twist: 6, lean: 6, lt: 40, lk: 26, rt: -30, rk: 20, nod: 0 }, end: { yaw: 74, dz: -0.16, twist: 40, lean: -10, lt: 24, lk: 10, rt: -26, rk: 36, spread: 8, nod: -14 }, d: [0.05, -1, -0.12], move: { at: [-0.16, 1.4, -1.84], d: [-0.05, 0.4, -0.92] }, last: { at: [-0.46, 1.68, -1.38], d: [-0.6, 0.05, 0.8] } },
+  punch: { hit: { ...BACK, yaw: 14, dx: 0.06, twist: -18, lean: 18 }, thru: { ...BACK, yaw: 24, dx: 0.06, dz: -0.05, twist: 6 }, end: { ...BACK, yaw: 30, dx: 0.06, dz: -0.06, twist: 18, lean: 10, nod: 4 }, d: [0.16, -1, -0.04], move: { at: [0.16, 1.24, -1.62], d: [0.55, -0.42, -0.72] }, last: { at: [0.1, 1.4, -1.68], d: [0.5, 0.42, -0.76] } },
+  cut: { flat: true, hit: { yaw: -14, dx: 0, dz: 0.12, twist: -8, lean: 30, rt: 44, rk: 50, lt: 6, lk: 16, spread: 17, nod: 14 }, thru: { yaw: -2, dx: 0, dz: 0.12, twist: 18, lean: 26, rt: 40, rk: 46, lt: 4, lk: 12, spread: 18, nod: 6 }, end: { yaw: 10, dx: 0, dz: 0.08, twist: 42, lean: 18, rt: 32, rk: 38, lt: 4, lk: 8, spread: 18 }, d: [0.93, 0, -0.36], move: { at: [0.06, 1.08, -1.6], d: [0.34, 0, -0.94] }, last: { at: [-0.2, 1.44, -1.5], d: [-0.72, 0.5, -0.46] } },
+  pull: { flat: true, ...pull, d: [0.82, 0, -0.57], move: { at: [-0.22, 1.16, -1.72], d: [-0.35, 0.1, -0.93] }, last: { at: [-0.6, 1.48, -1.3], d: [-0.62, 0.3, 0.72] } },
+  hook: { flat: true, ...pull, hit: { ...pull.hit, lean: 4, rt: 12, rk: 24, nod: 0 }, thru: { ...pull.thru, yaw: 88, lean: -2, lt: 30, lk: 40 }, end: { ...pull.end, yaw: 122, lean: -6, lt: 40, lk: 62, rt: 0, rk: 12 }, d: [0.8, 0, -0.6], move: { at: [-0.24, 1.36, -1.66], d: [-0.4, 0.34, -0.85] }, last: { at: [-0.62, 1.66, -1.22], d: [-0.5, 0.42, 0.76] } },
+  sweep: { flat: true, low: true, hit: { ...KNEEL, yaw: 40, twist: -14, lean: 34 }, thru: { ...KNEEL, yaw: 58, twist: 12, lean: 28 }, end: { ...KNEEL, yaw: 74, twist: 36, lean: 16, nod: 4 }, d: [0.78, 0, -0.62], move: { at: [-0.26, 0.76, -1.72], d: [-0.62, 0.02, -0.78] }, last: { at: [-0.52, 1.14, -1.36], d: [-0.6, 0.4, 0.68] } },
+  flick: { hit: { ...FRONT, yaw: 42, twist: -14 }, thru: { ...FRONT, yaw: 58, dz: -0.16, twist: 10, lean: 26, lt: 58, lk: 52, nod: 14 }, end: { ...FRONT, yaw: 76, dz: -0.16, twist: 26, lean: 15, lt: 46, lk: 38, rt: -26, rk: 20, nod: 2 }, d: [-0.04, -1, -0.06], move: { at: [-0.2, 1.0, -1.8], d: [-0.68, -0.3, -0.66] }, last: { at: [-0.44, 1.34, -1.56], d: [-0.8, 0.56, -0.2] } },
 };
+// A smooth curve through the four moments of a stroke (start, contact, just after, finish), so the bat never jerks between them. It starts and ends at rest.
+const PARTS = Object.keys({ ...READY, twist: 0, nod: 0 }), list = (o, across = 0, late = 0) => PARTS.map((k) => (o[k] ?? 0) + (k === 'dx' ? across : k === 'dz' ? late : 0));
+function curve(times, rows, t) {
+  let i = 0; while (i < 2 && t > times[i + 1]) i++; const w = times[i + 1] - times[i], u = clamp((t - times[i]) / w, 0, 1), u2 = u * u, u3 = u2 * u;
+  const slope = (n, c) => (n === 0 || n === 3 ? 0 : (rows[n + 1][c] - rows[n - 1][c]) / (times[n + 1] - times[n - 1]));
+  return rows[i].map((v, c) => v * (2 * u3 - 3 * u2 + 1) + slope(i, c) * w * (u3 - 2 * u2 + u) + rows[i + 1][c] * (3 * u2 - 2 * u3) + slope(i + 1, c) * w * (u3 - u2));
+}
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, dir = (a) => V(...a).normalize();
 const turn = (from, to, q) => new THREE.Quaternion().setFromUnitVectors(from, to).multiply(q); // carries the bat round without twisting its face
 function facing(d) { const y = d.clone().negate(), z = V(0, 0, 1).addScaledVector(y, -y.z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 0).crossVectors(y, z), y, z)); }
@@ -49,10 +65,10 @@ export class Batter {
   play(name, ball, sure) {
     if (name !== this.shot) {
       ball = { ...ball, x: ball.x * this.side }; const s = S[name], d = V(...s.d); this.t0 = this.shot ? Math.min(this.t, DOWN * 0.5) : 0; this.t = this.t0; this.shot = name; this.from = { p: this.now.p.clone(), q: this.now.q.clone(), body: this.now.body };
-      if (s.flat) { const hands = clamp(ball.y + 0.12, 0.82, 1.3), y = clamp((ball.y - hands) / MIDDLE, -0.86, 0.25); d.y = 0; d.normalize().multiplyScalar(Math.sqrt(1 - y * y)); d.y = y; }
-      d.normalize(); const p = V(ball.x, ball.y, ball.z).addScaledVector(d, -MIDDLE); p.y = clamp(p.y, 0.72, 1.36); const q = turn(vertical, d, facing(vertical));
+      if (s.flat) { const hands = s.low ? clamp(ball.y + 0.14, 0.5, 0.72) : clamp(ball.y + 0.12, 0.82, 1.4), y = clamp((ball.y - hands) / MIDDLE, -0.86, 0.25); d.y = 0; d.normalize().multiplyScalar(Math.sqrt(1 - y * y)); d.y = y; }
+      d.normalize(); const p = V(ball.x, ball.y, ball.z).addScaledVector(d, -MIDDLE); p.y = clamp(p.y, s.low ? 0.5 : 0.72, 1.4); const q = turn(vertical, d, facing(vertical));
       const key = (k, last, lq) => { const kd = dir(k.d); return { p: k.at ? V(...k.at) : p.clone().add(V(...k.p)), d: kd, q: turn(last, kd, lq) }; };
-      const m = key(s.move, d, q), e = key(s.last, m.d, m.q); this.keys = { hit: { p, q }, m, e }; this.across = clamp(p.x - 0.02, -0.14, 0.26);
+      const m = key(s.move, d, q), e = key(s.last, m.d, m.q); this.keys = { hit: { p, q }, m, e }; this.across = clamp(p.x - 0.02, -0.2, 0.32); this.late = clamp(ball.z + 1.4, 0, 0.4); // move across to the line of the ball, and back with a late one
     }
     if (sure) this.sure = true; return Math.max(0, DOWN - this.t);
   }
@@ -62,13 +78,13 @@ export class Batter {
     this.lift += ((raised ? 1 : 0) - this.lift) * (1 - Math.exp(-dt * 9)); let p, q, body;
     if (!this.shot) { p = WAIT.p.clone().lerp(LIFT.p, this.lift); q = WAIT.q.clone().slerp(LIFT.q, this.lift); body = READY; }
     else {
-      this.t += dt; if (!this.sure) this.t = Math.min(this.t, Math.max(this.t0, DOWN * 0.5)); const s = S[this.shot], K = this.keys, t = this.t; let a, b, A, B, k;
-      if (t < DOWN) { k = clamp((t - this.t0) / (DOWN - this.t0), 0, 1); k = k ** 1.5; [a, b, A, B] = [this.from, K.hit, this.from.body, { ...s.hit, dx: (s.hit.dx ?? 0) + this.across }]; }
-      else if (t < DOWN + THROUGH) { k = (t - DOWN) / THROUGH; [a, b, A, B] = [K.hit, K.m, { ...s.hit, dx: (s.hit.dx ?? 0) + this.across }, { ...s.thru, dx: (s.thru.dx ?? 0) + this.across }]; }
-      else { k = 1 - (1 - clamp((t - DOWN - THROUGH) / FINISH, 0, 1)) ** 2.2; [a, b, A, B] = [K.m, K.e, { ...s.thru, dx: (s.thru.dx ?? 0) + this.across }, { ...s.end, dx: (s.end.dx ?? 0) + this.across }]; }
-      p = a.p.clone().lerp(b.p, k); q = a.q.clone().slerp(b.q, k); body = mix(A, B, k);
+      this.t += dt; if (!this.sure) this.t = Math.min(this.t, Math.max(this.t0, DOWN * 0.5)); const s = S[this.shot], K = this.keys, times = [this.t0, DOWN, DOWN + THROUGH, DOWN + THROUGH + FINISH];
+      const sets = [this.from, K.hit, K.m, K.e]; let was = null; const spins = sets.map((o) => { const v = o.q.toArray(); if (was && v.reduce((n, x, i) => n + x * was[i], 0) < 0) v.forEach((x, i) => { v[i] = -x; }); return (was = v); });
+      p = V(...curve(times, sets.map((o) => o.p.toArray()), this.t)); q = new THREE.Quaternion(...curve(times, spins, this.t)).normalize();
+      const v = curve(times, [list(this.from.body), ...[s.hit, s.thru, s.end].map((o) => list(o, this.across, this.late))], this.t); body = Object.fromEntries(PARTS.map((k, i) => [k, v[i]]));
     }
     this.now = { p: p.clone(), q: q.clone(), body }; const g = this.person, yaw = body.yaw ?? 0; g.pose({ ...body, y: 0 });
+    g.head.rotation.x += (body.nod ?? 0) * RAD; this.bat.userData.stickers.forEach((o) => { o.scale.x = this.side; });
     g.head.rotation.y = clamp(90 - yaw - (body.twist ?? 0), -75, 78) * RAD; g.group.rotation.y = (90 + yaw) * RAD; g.group.position.set(-0.5 + (body.dx ?? 0), 0, -1.12 + (body.dz ?? 0)); g.group.updateMatrixWorld(true);
     const foot = Math.min(...[g.la, g.ra].map((f) => f.getWorldPosition(V(0, 0, 0)).y)); g.group.position.y = 0.04 - foot; g.group.updateMatrixWorld(true); // the lower foot always stands on the pitch
     const up = V(0, 1, 0).applyQuaternion(q), sh = [g.lu, g.ru].map((u) => u.getWorldPosition(V(0, 0, 0))), most = UPPER + FORE - 0.02;

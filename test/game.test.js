@@ -33,6 +33,7 @@ test('mixed swings give a believable spread of results', () => {
 test('the swipe picks a sensible stroke, and a soft one is a dead bat worth nothing', async () => {
   const { strokeFor } = await import('../src/game.js'), k = (speed, side, up) => strokeFor({ speed, side, up });
   assert.deepEqual([k(0.5, 0, 1), k(3, 0, -1), k(3, 0.05, 0.99), k(3, 0.6, 0.5), k(3, 0.97, 0.1), k(3, -0.95, 0.2), k(3, -0.5, 0)], ['defence', 'straight', 'loft', 'cover', 'cut', 'pull', 'flick']);
+  const by = (side, up, y, speed = 3) => strokeFor({ speed, side, up }, y); assert.deepEqual([by(0.95, 0.2, 0.4), by(0.95, 0.2, 0.8), by(0.6, 0.6, 0.4), by(0.6, 0.6, 0.9), by(-0.95, 0.2, 0.4), by(-0.95, 0.2, 0.7), by(-0.95, 0.2, 0.95), by(-0.2, 0.9, 0.5), by(0, 1, 0.4, 0.5), by(0, 1, 0.9, 0.5)], ['square', 'cut', 'cover', 'punch', 'sweep', 'pull', 'hook', 'ondrive', 'defence', 'block']);
   const v = strike({ speed: 0.5, side: 0, up: 1 }, 0); assert.ok(v.soft && v.vy < 0.5); assert.equal(outcome(flight(hit, v), undefined, v.soft).runs, 0);
 });
 test('a ball that stops in a gap is still run for, never a silent dot', () => { let n = 0; for (let i = 0; i < 4000; i++) { const s = strike({ speed: 1.4 + Math.random() * 3, side: Math.random() * 2 - 1, up: -0.5 }, 0), o = outcome(flight(hit, s)); assert.notEqual(o.text, 'Dot ball'); if (o.i * 0.02 > 3) n += o.runs > 0; } assert.ok(n > 20, String(n)); });
@@ -75,4 +76,18 @@ test('the left-armers: the quick is fast and playable, the spinner mostly turns 
 test('any two bowlers, in any order, each as likely as the next, and never the same one twice', async () => {
   const { draw } = await import('../src/game.js'), seen = {}; for (let i = 0; i < 12000; i++) { const o = draw(4); assert.equal(new Set(o).size, 2); seen[o] = (seen[o] ?? 0) + 1; }
   assert.equal(Object.keys(seen).length, 12); for (const k in seen) assert.ok(seen[k] > 800 && seen[k] < 1200, k + ' ' + seen[k]);
+});
+test('every ball plainly hits or plainly misses the stumps, and that never changes the result or the ball the bat meets', async () => {
+  const { plain, randomPlan, spinPlan, leftPlan, leftSpinPlan } = await import('../src/game.js'); let hit = 0, miss = 0;
+  for (let i = 0; i < 6000; i++) { const make = [randomPlan, spinPlan, leftPlan, leftSpinPlan][i % 4], d = delivery(i % 4 > 1 ? { ...from, x: -from.x } : from, make()), at = plain(d), s = at(d.stumps); assert.deepEqual(at(d.arrive), d.at(d.arrive));
+    if (d.hitsStumps) { hit++; assert.ok(Math.abs(s.x) <= 0.1001 && s.y <= 0.6201); } else { miss++; assert.ok(Math.abs(s.x) >= 0.2199 || s.y >= 0.8799, `${s.x} ${s.y}`); } }
+  assert.ok(hit > 500 && miss > 500);
+});
+test('the ball leaves the bat at its own speed, never stops or turns back, and is at the stumps exactly when time runs out', async () => {
+  const { hang, lateBy } = await import('../src/game.js'), { LEVELS } = await import('../src/levels.js');
+  for (const l of Object.values(LEVELS)) for (const span of [0.03, 0.04, 0.055, 0.08]) for (const slow of [l.slow, Math.min(1, l.slow * 1.5)]) { const w = lateBy(l.strict) / 1000; assert.ok(Math.abs(hang(w, span, w, slow) - span) < 1e-9); assert.equal(hang(0, span, w, slow), 0); let was = 0; for (let e = 0.005; e <= w; e += 0.005) { const v = hang(e, span, w, slow); assert.ok(v > was); was = v; } }
+});
+test('late swings are judged harder than early ones, and none counts once the ball is at the stumps', async () => {
+  const { judged, lateBy, timing } = await import('../src/game.js'), { LEVELS } = await import('../src/levels.js');
+  for (const l of Object.values(LEVELS)) { assert.equal(judged(-100, l.strict), -100 * l.strict); assert.ok(judged(100, l.strict) > 1.3 * 100 * l.strict); assert.ok(lateBy(l.strict) < 240); assert.notEqual(timing(judged(lateBy(l.strict) - 25, l.strict)), 'miss'); }
 });
